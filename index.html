@@ -28,23 +28,35 @@
       <p class="search__subtitle">Enter a city to see current conditions at a glance.</p>
 
       <form id="search-form" class="search__form" role="search" novalidate>
-        <label class="visually-hidden" for="city-input">City name</label>
-        <input
-          id="city-input"
-          name="city"
-          type="text"
-          class="search__input"
-          placeholder="e.g. London, Tokyo, Mumbai…"
-          autocomplete="off"
-          spellcheck="false"
-          maxlength="100"
-          aria-describedby="search-hint"
-        />
+        <div class="search__field">
+          <label class="visually-hidden" for="city-input">City name</label>
+          <input
+            id="city-input"
+            name="city"
+            type="text"
+            class="search__input"
+            placeholder="Any city in the world, e.g. Bhopal, Zürich, Osaka…"
+            autocomplete="off"
+            spellcheck="false"
+            maxlength="100"
+            role="combobox"
+            aria-expanded="false"
+            aria-controls="suggestions"
+            aria-autocomplete="list"
+            aria-describedby="search-hint"
+          />
+          <ul id="suggestions" class="suggestions" role="listbox" aria-label="Matching places" hidden></ul>
+        </div>
         <button id="search-btn" class="search__btn" type="submit">
           <span class="search__btn-label">Search</span>
         </button>
       </form>
       <p id="search-hint" class="search__hint" role="status" aria-live="polite"></p>
+
+      <div id="alternatives" class="alternatives" hidden>
+        <span class="alternatives__label">Other matches</span>
+        <ul id="alternatives-list" class="alternatives__list"></ul>
+      </div>
 
       <div class="popular" aria-labelledby="popular-label">
         <span id="popular-label" class="popular__label">Popular cities</span>
@@ -112,45 +124,13 @@
         </div>
       </article>
 
-      <!-- ============ JSON VIEWS ============ -->
+      <!-- ============ WEATHER DETAILS ============ -->
       <section class="dataview" aria-labelledby="dataview-title">
         <div class="dataview__head">
           <h3 id="dataview-title" class="dataview__title">Weather details</h3>
-          <div class="dataview__controls">
-            <div class="tabs" role="tablist" aria-label="Data representation">
-              <button
-                id="tab-details"
-                class="tabs__btn is-active"
-                role="tab"
-                aria-selected="true"
-                aria-controls="panel-data"
-                type="button"
-              >Details</button>
-              <button
-                id="tab-formatted"
-                class="tabs__btn"
-                role="tab"
-                aria-selected="false"
-                aria-controls="panel-data"
-                type="button"
-              >Formatted JSON</button>
-              <button
-                id="tab-raw"
-                class="tabs__btn"
-                role="tab"
-                aria-selected="false"
-                aria-controls="panel-data"
-                type="button"
-              >Raw JSON</button>
-            </div>
-            <button id="copy-btn" class="copy-btn" type="button">Copy</button>
-          </div>
+          <button id="copy-btn" class="copy-btn" type="button">Copy summary</button>
         </div>
-        <p class="dataview__caption" id="dataview-caption">Readable summary of the latest successful response.</p>
-        <div id="panel-data" class="dataview__panel" role="tabpanel" tabindex="0" aria-labelledby="tab-details">
-          <div id="details-view" class="details"></div>
-          <pre id="json-pre" class="dataview__pre" hidden><code id="json-code"></code></pre>
-        </div>
+        <div id="details-view" class="details"></div>
       </section>
     </section>
 
@@ -159,7 +139,7 @@
       <div class="empty__card">
         <span class="empty__icon" aria-hidden="true">⛅</span>
         <h2 class="empty__title">Your weather report card awaits</h2>
-        <p class="empty__text">Search for a city or pick a popular one above to see temperature, humidity, wind and UV — plus the raw data behind it.</p>
+        <p class="empty__text">Search for any city in the world — or pick a popular one above — to see current conditions and key indicators at a glance.</p>
       </div>
     </section>
   </main>
