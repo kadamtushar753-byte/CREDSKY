@@ -48,6 +48,58 @@ function mapSearchResults(list) {
   }));
 }
 
+// Fallback geocoder (Open-Meteo, free, no key) for places WeatherAPI's
+// gazetteer misses, e.g. "Nashik" (WeatherAPI only knows the older "Nasik").
+async function openMeteoSearch(q) {
+  const { status, body } = await fetchJson(
+    `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=8&language=en&format=json`
+  );
+  if (status !== 200 || !body || !Array.isArray(body.results)) return [];
+  return body.results
+    .filter((r) => r && Number.isFinite(r.latitude) && Number.isFinite(r.longitude))
+    .map((r) => ({
+      id: r.id,
+      name: r.name,
+      region: r.admin1 || "",
+      country: r.country || "",
+      lat: r.latitude,
+      lon: r.longitude,
+    }));
+}
+
+async function resolvePlaces(q) {
+  const search = await fetchJson(
+    `${BASE}/search.json?key=${encodeURIComponent(API_KEY)}&q=${encodeURIComponent(q)}`
+  );
+
+  if (isRateLimited(search.status, search.body)) {
+    return { rateLimited: true, matches: [] };
+  }
+
+  let matches = Array.isArray(search.body) ? mapSearchResults(search.body) : [];
+
+  // Try the part before a comma ("Nashik, Maharashtra" -> "Nashik").
+  if (matches.length === 0 && q.includes(",")) {
+    const head = q.split(",")[0].trim();
+    if (head.length >= 2) {
+      const retry = await fetchJson(
+        `${BASE}/search.json?key=${encodeURIComponent(API_KEY)}&q=${encodeURIComponent(head)}`
+      );
+      if (Array.isArray(retry.body)) matches = mapSearchResults(retry.body);
+    }
+  }
+
+  if (matches.length === 0) {
+    try {
+      matches = await openMeteoSearch(q);
+    } catch (_) {
+      matches = [];
+    }
+  }
+
+  return { rateLimited: false, matches };
+}
+
 module.exports = async (req, res) => {
   if (req.method !== "GET") {
     res.setHeader("Allow", "GET");
@@ -70,17 +122,12 @@ module.exports = async (req, res) => {
       if (q.length < 2) {
         return json(res, 200, { ok: true, results: [] });
       }
-      const { status, body } = await fetchJson(
-        `${BASE}/search.json?key=${encodeURIComponent(API_KEY)}&q=${encodeURIComponent(q)}`
-      );
-      if (isRateLimited(status, body)) {
+      const { rateLimited, matches } = await resolvePlaces(q);
+      if (rateLimited) {
         return fail(res, 429, "rate_limited", "The weather service is busy. Please try again in a moment.");
       }
-      if (status !== 200 || !Array.isArray(body)) {
-        return json(res, 200, { ok: true, results: [] });
-      }
       res.setHeader("Cache-Control", "s-maxage=300, stale-while-revalidate=600");
-      return json(res, 200, { ok: true, results: mapSearchResults(body).slice(0, 8) });
+      return json(res, 200, { ok: true, results: matches.slice(0, 8) });
     }
 
     // ---------- Resolve query ----------
@@ -97,15 +144,12 @@ module.exports = async (req, res) => {
         return fail(res, 400, "query_too_long", "City name is too long.");
       }
 
-      const search = await fetchJson(
-        `${BASE}/search.json?key=${encodeURIComponent(API_KEY)}&q=${encodeURIComponent(q)}`
-      );
+      const { rateLimited, matches } = await resolvePlaces(q);
 
-      if (isRateLimited(search.status, search.body)) {
+      if (rateLimited) {
         return fail(res, 429, "rate_limited", "The weather service is busy. Please try again in a moment.");
       }
 
-      const matches = Array.isArray(search.body) ? mapSearchResults(search.body) : [];
       if (matches.length === 0) {
         return fail(
           res,
