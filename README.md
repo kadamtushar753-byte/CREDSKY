@@ -13,9 +13,9 @@ SkyCred lets you search any city to retrieve its current weather conditions, exp
 | City search with loading / empty / error states | P0 | ✅ |
 | Current weather dashboard (temp, feels-like, condition, humidity, wind, UV) | P0 | ✅ |
 | Popular city quick-select chips | P1 | ✅ |
+| Worldwide autocomplete search (any city, town or place) | P1 | ✅ |
 | Human-readable Details view (labelled values, no code) | P1 | ✅ |
-| Formatted JSON view (syntax highlighted) | P1 | ✅ |
-| Raw JSON view | P1 | ✅ |
+| Copy summary to clipboard | P1 | ✅ |
 | Copy-to-clipboard with confirmation toast | P1 | ✅ |
 | Server-side API key (never exposed to the browser) | — | ✅ |
 | Responsive layout (mobile / tablet / desktop) & keyboard accessibility | — | ✅ |
@@ -31,7 +31,7 @@ SkyCred lets you search any city to retrieve its current weather conditions, exp
 ```
 
 * **Frontend:** plain HTML/CSS/JS — zero dependencies, fast LCP.
-* **Backend:** a single Vercel serverless function (`api/weather.js`) that holds the WeatherAPI key in an environment variable, applies an 8s timeout, maps upstream errors to friendly messages and sets short CDN caching.
+* **Backend:** a single Vercel serverless function (`api/weather.js`) that holds the WeatherAPI key in an environment variable, resolves free-text city queries through WeatherAPI's location search (so any place worldwide works), applies an 8s timeout, maps upstream errors to friendly messages and sets short CDN caching.
 * **Analytics:** instrumentation-only events logged to the console:
   `city_search_submitted`, `weather_search_success`, `weather_search_failed`,
   `popular_city_selected`, `json_view_switched`, `weather_data_copied`.
@@ -59,9 +59,9 @@ Push to `main` — Vercel deploys automatically via the GitHub integration, or d
 
 * **FR1** – empty input never triggers a request; failures keep previous successful data on screen; loading state shown while fetching.
 * **FR2** – every metric has a label and unit; missing values render as `—`; each new search re-renders the dashboard.
-* **FR3** – popular chips are keyboard-focusable buttons that trigger the same search flow and visually mark the active city.
-* **FR4** – the data card opens on a readable **Details** view (Location / Conditions / Data groups with labelled values); Formatted JSON and Raw JSON remain available as tabs. Switching tabs only re-renders local state (no network request) and all views share the same stored response.
-* **FR5** – copy copies the currently displayed representation (the readable summary or the selected JSON view), confirms with a toast, and degrades gracefully if the clipboard is blocked.
+* **FR3** – popular chips are keyboard-focusable buttons that trigger the same search flow and visually mark the active city; an autocomplete listbox suggests worldwide matches as you type, and "Other matches" chips disambiguate places with the same name.
+* **FR4** – the data card renders a readable **Details** view (Location / Conditions / Data groups with labelled values) instead of raw code; missing data never breaks the interface.
+* **FR5** – copy copies the displayed readable summary, confirms with a toast, and degrades gracefully if the clipboard is blocked.
 * **FR6** – key lives only in the serverless function; upstream failures/timeouts/rate-limits map to clear messages.
 
 ## Data source
