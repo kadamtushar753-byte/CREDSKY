@@ -115,32 +115,41 @@
       <!-- ============ JSON VIEWS ============ -->
       <section class="dataview" aria-labelledby="dataview-title">
         <div class="dataview__head">
-          <h3 id="dataview-title" class="dataview__title">Weather data</h3>
+          <h3 id="dataview-title" class="dataview__title">Weather details</h3>
           <div class="dataview__controls">
             <div class="tabs" role="tablist" aria-label="Data representation">
               <button
-                id="tab-formatted"
+                id="tab-details"
                 class="tabs__btn is-active"
                 role="tab"
                 aria-selected="true"
-                aria-controls="panel-json"
+                aria-controls="panel-data"
                 type="button"
-              >Formatted</button>
+              >Details</button>
+              <button
+                id="tab-formatted"
+                class="tabs__btn"
+                role="tab"
+                aria-selected="false"
+                aria-controls="panel-data"
+                type="button"
+              >Formatted JSON</button>
               <button
                 id="tab-raw"
                 class="tabs__btn"
                 role="tab"
                 aria-selected="false"
-                aria-controls="panel-json"
+                aria-controls="panel-data"
                 type="button"
               >Raw JSON</button>
             </div>
             <button id="copy-btn" class="copy-btn" type="button">Copy</button>
           </div>
         </div>
-        <p class="dataview__caption" id="dataview-caption">Pretty-printed view of the latest successful response.</p>
-        <div id="panel-json" class="dataview__panel" role="tabpanel" tabindex="0" aria-labelledby="tab-formatted">
-          <pre id="json-pre" class="dataview__pre"><code id="json-code"></code></pre>
+        <p class="dataview__caption" id="dataview-caption">Readable summary of the latest successful response.</p>
+        <div id="panel-data" class="dataview__panel" role="tabpanel" tabindex="0" aria-labelledby="tab-details">
+          <div id="details-view" class="details"></div>
+          <pre id="json-pre" class="dataview__pre" hidden><code id="json-code"></code></pre>
         </div>
       </section>
     </section>
