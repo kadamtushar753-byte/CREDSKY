@@ -64,6 +64,7 @@ async function openMeteoSearch(q) {
       country: r.country || "",
       lat: r.latitude,
       lon: r.longitude,
+      population: Number(r.population) || 0,
     }));
 }
 
@@ -105,16 +106,17 @@ async function resolvePlaces(q, mergeFallback) {
     }
   }
 
-  // Deduplicate near-identical entries.
+  // Deduplicate the same place reported by both gazetteers.
+  const norm = (s) => String(s || "").toLowerCase().replace(/[^a-z0-9]/g, "");
   const seen = new Set();
   matches = matches.filter((p) => {
-    const key = String(p.name).toLowerCase() + "|" + Math.round(p.lat * 50) + "," + Math.round(p.lon * 50);
+    const key = norm(p.name) + "|" + (norm(p.region) || Math.round(p.lat * 50) + "," + Math.round(p.lon * 50));
     if (seen.has(key)) return false;
     seen.add(key);
     return true;
   });
 
-  // Prefer exact then prefix name matches (stable within groups).
+  // Prefer exact then prefix name matches, then better-known (larger) places.
   if (mergeFallback) {
     const ql = q.toLowerCase();
     const score = (p) => {
@@ -124,8 +126,8 @@ async function resolvePlaces(q, mergeFallback) {
       return 2;
     };
     matches = matches
-      .map((p, i) => ({ p, i, s: score(p) }))
-      .sort((a, b) => a.s - b.s || a.i - b.i)
+      .map((p, i) => ({ p, i, s: score(p), pop: Number(p.population) || 0 }))
+      .sort((a, b) => a.s - b.s || b.pop - a.pop || a.i - b.i)
       .map((x) => x.p);
   }
 
