@@ -15,9 +15,12 @@
   const dashboard = document.getElementById("dashboard");
   const emptyState = document.getElementById("empty");
   const popularList = document.getElementById("popular-list");
+  const tabDetails = document.getElementById("tab-details");
   const tabFormatted = document.getElementById("tab-formatted");
   const tabRaw = document.getElementById("tab-raw");
-  const jsonPanel = document.getElementById("panel-json");
+  const panelData = document.getElementById("panel-data");
+  const detailsView = document.getElementById("details-view");
+  const jsonPanel = panelData;
   const jsonPre = document.getElementById("json-pre");
   const jsonCode = document.getElementById("json-code");
   const caption = document.getElementById("dataview-caption");
@@ -28,7 +31,8 @@
 
   const state = {
     lastSuccess: null,   // last successful API payload
-    view: "formatted",   // formatted | raw
+    lastFetchedAt: null, // ISO timestamp of that response
+    view: "details",     // details | formatted | raw
     inflight: false,
   };
 
@@ -149,7 +153,133 @@
     return JSON.stringify(state.lastSuccess, null, 2);
   }
 
-  function renderJson() {
+  // ---------- Human-readable details ----------
+  function hasValue(v) {
+    return v !== null && v !== undefined && v !== "" && !(typeof v === "number" && Number.isNaN(v));
+  }
+
+  function fmtValue(v, unit, decimals) {
+    if (!hasValue(v)) return null;
+    if (typeof v === "number" && typeof decimals === "number") v = v.toFixed(decimals);
+    return unit ? v + " " + unit : String(v);
+  }
+
+  function detailRow(label, value) {
+    const missing = !hasValue(value);
+    const shown = missing ? "—" : String(value);
+    return (
+      '<div class="details__row">' +
+      "<dt>" + escapeHtml(label) + "</dt>" +
+      '<dd class="' + (missing ? "is-missing" : "") + '">' + escapeHtml(shown) + "</dd>" +
+      "</div>"
+    );
+  }
+
+  function detailGroup(title, rows) {
+    return (
+      '<section class="details__group">' +
+      "<h4>" + escapeHtml(title) + "</h4>" +
+      '<dl class="details__list">' + rows.join("") + "</dl>" +
+      "</section>"
+    );
+  }
+
+  function renderDetails(payload, fetchedAt) {
+    const loc = payload.location || {};
+    const cur = payload.current || {};
+    const cond = cur.condition || {};
+
+    const locationRows = [
+      detailRow("City", loc.name),
+      detailRow("Region", loc.region),
+      detailRow("Country", loc.country),
+      detailRow("Local time", loc.localtime),
+      detailRow("Time zone", loc.tz_id),
+      detailRow("Coordinates", hasValue(loc.lat) && hasValue(loc.lon) ? loc.lat + ", " + loc.lon : null),
+    ];
+
+    const conditionRows = [
+      detailRow("Condition", cond.text),
+      detailRow("Temperature", fmtValue(cur.temp_c, "°C", 1)),
+      detailRow("Feels like", fmtValue(cur.feelslike_c, "°C", 1)),
+      detailRow("Humidity", fmtValue(cur.humidity, "%")),
+      detailRow("Wind", hasValue(cur.wind_kph)
+        ? cur.wind_kph + " kph" + (cur.wind_dir ? " (" + cur.wind_dir + ")" : "")
+        : null),
+      detailRow("Wind gusts", fmtValue(cur.gust_kph, "kph", 1)),
+      detailRow("UV index", hasValue(cur.uv) ? cur.uv + (uvBand(cur.uv) ? " · " + uvBand(cur.uv) : "") : null),
+      detailRow("Cloud cover", fmtValue(cur.cloud, "%")),
+      detailRow("Precipitation", fmtValue(cur.precip_mm, "mm", 2)),
+      detailRow("Pressure", fmtValue(cur.pressure_mb, "mb", 1)),
+      detailRow("Visibility", fmtValue(cur.vis_km, "km", 1)),
+      detailRow("Dew point", fmtValue(cur.dewpoint_c, "°C", 1)),
+      detailRow("Daytime", hasValue(cur.is_day) ? (cur.is_day ? "Day" : "Night") : null),
+    ];
+
+    const metaRows = [
+      detailRow("Weather updated", cur.last_updated),
+      detailRow("Retrieved at", fetchedAt ? new Date(fetchedAt).toLocaleString() : null),
+      detailRow("Source", "WeatherAPI.com"),
+    ];
+
+    detailsView.innerHTML =
+      detailGroup("Location", locationRows) +
+      detailGroup("Conditions", conditionRows) +
+      detailGroup("Data", metaRows);
+  }
+
+  // Plain-text version of the details view, used by Copy in Details mode.
+  function detailsText(payload, fetchedAt) {
+    const loc = payload.location || {};
+    const cur = payload.current || {};
+    const cond = cur.condition || {};
+    const lines = [
+      "SkyCred weather report",
+      "",
+      "Location",
+      "  City: " + (loc.name || "—"),
+      "  Region: " + (loc.region || "—"),
+      "  Country: " + (loc.country || "—"),
+      "  Local time: " + (loc.localtime || "—"),
+      "  Time zone: " + (loc.tz_id || "—"),
+      "",
+      "Conditions",
+      "  Condition: " + (cond.text || "—"),
+      "  Temperature: " + (hasValue(cur.temp_c) ? cur.temp_c + " °C" : "—"),
+      "  Feels like: " + (hasValue(cur.feelslike_c) ? cur.feelslike_c + " °C" : "—"),
+      "  Humidity: " + (hasValue(cur.humidity) ? cur.humidity + " %" : "—"),
+      "  Wind: " + (hasValue(cur.wind_kph) ? cur.wind_kph + " kph" + (cur.wind_dir ? " (" + cur.wind_dir + ")" : "") : "—"),
+      "  Wind gusts: " + (hasValue(cur.gust_kph) ? cur.gust_kph + " kph" : "—"),
+      "  UV index: " + (hasValue(cur.uv) ? cur.uv : "—"),
+      "  Cloud cover: " + (hasValue(cur.cloud) ? cur.cloud + " %" : "—"),
+      "  Precipitation: " + (hasValue(cur.precip_mm) ? cur.precip_mm + " mm" : "—"),
+      "  Pressure: " + (hasValue(cur.pressure_mb) ? cur.pressure_mb + " mb" : "—"),
+      "  Visibility: " + (hasValue(cur.vis_km) ? cur.vis_km + " km" : "—"),
+      "  Dew point: " + (hasValue(cur.dewpoint_c) ? cur.dewpoint_c + " °C" : "—"),
+      "",
+      "Data",
+      "  Weather updated: " + (cur.last_updated || "—"),
+      "  Retrieved at: " + (fetchedAt ? new Date(fetchedAt).toLocaleString() : "—"),
+      "  Source: WeatherAPI.com",
+    ];
+    return lines.join("\n");
+  }
+
+  function renderDataView() {
+    if (!state.lastSuccess) {
+      detailsView.innerHTML = "";
+      jsonCode.textContent = "";
+      return;
+    }
+    if (state.view === "details") {
+      detailsView.hidden = false;
+      jsonPre.hidden = true;
+      caption.textContent = "Readable summary of the latest successful response.";
+      return;
+    }
+
+    detailsView.hidden = true;
+    jsonPre.hidden = false;
     const text = currentJsonText();
     if (state.view === "raw") {
       jsonCode.textContent = text;
@@ -162,16 +292,19 @@
     }
   }
 
+  const VIEW_TABS = { details: "tab-details", formatted: "tab-formatted", raw: "tab-raw" };
+
   function switchView(view) {
     if (state.view === view) return;
     state.view = view;
-    const isFormatted = view === "formatted";
-    tabFormatted.classList.toggle("is-active", isFormatted);
-    tabRaw.classList.toggle("is-active", !isFormatted);
-    tabFormatted.setAttribute("aria-selected", String(isFormatted));
-    tabRaw.setAttribute("aria-selected", String(!isFormatted));
-    jsonPanel.setAttribute("aria-labelledby", isFormatted ? "tab-formatted" : "tab-raw");
-    renderJson();
+    Object.entries(VIEW_TABS).forEach(([key, id]) => {
+      const tab = $(id);
+      const active = key === view;
+      tab.classList.toggle("is-active", active);
+      tab.setAttribute("aria-selected", String(active));
+    });
+    panelData.setAttribute("aria-labelledby", VIEW_TABS[view]);
+    renderDataView();
     track("json_view_switched", { view: view });
   }
 
@@ -298,6 +431,7 @@
       }
 
       state.lastSuccess = body.data;
+      state.lastFetchedAt = body.fetchedAt || new Date().toISOString();
       track("weather_search_success", {
         city: body.data.location ? body.data.location.name : city,
         duration_ms: Date.now() - startedAt,
@@ -305,7 +439,8 @@
 
       setStatus(null, "");
       renderDashboard(body.data);
-      renderJson();
+      renderDetails(body.data, state.lastFetchedAt);
+      renderDataView();
       hint.textContent = "";
     } catch (err) {
       track("weather_search_failed", {
@@ -324,8 +459,14 @@
   }
 
   // ---------- Copy ----------
-  async function copyJson() {
-    const text = currentJsonText();
+  function currentCopyText() {
+    if (!state.lastSuccess) return "";
+    if (state.view === "details") return detailsText(state.lastSuccess, state.lastFetchedAt);
+    return currentJsonText();
+  }
+
+  async function copyData() {
+    const text = currentCopyText();
     if (!text) {
       showToast("Nothing to copy yet.", true);
       return;
@@ -375,22 +516,27 @@
     if (hint.textContent) hint.textContent = "";
   });
 
-  tabFormatted.addEventListener("click", () => switchView("formatted"));
-  tabRaw.addEventListener("click", () => switchView("raw"));
-
-  // Tablist keyboard support (ARIA pattern).
-  [tabFormatted, tabRaw].forEach((tab) => {
-    tab.addEventListener("keydown", (e) => {
-      if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
-        e.preventDefault();
-        const other = tab === tabFormatted ? tabRaw : tabFormatted;
-        other.focus();
-        switchView(other === tabFormatted ? "formatted" : "raw");
-      }
+  const TAB_ORDER = ["details", "formatted", "raw"];
+  [tabDetails, tabFormatted, tabRaw].forEach((tab) => {
+    tab.addEventListener("click", () => {
+      switchView(TAB_ORDER[[tabDetails, tabFormatted, tabRaw].indexOf(tab)]);
     });
   });
 
-  copyBtn.addEventListener("click", copyJson);
+  // Tablist keyboard support (ARIA pattern).
+  [tabDetails, tabFormatted, tabRaw].forEach((tab, index) => {
+    tab.addEventListener("keydown", (e) => {
+      if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+      e.preventDefault();
+      const dir = e.key === "ArrowRight" ? 1 : -1;
+      const nextIndex = (index + dir + TAB_ORDER.length) % TAB_ORDER.length;
+      const nextId = VIEW_TABS[TAB_ORDER[nextIndex]];
+      $(nextId).focus();
+      switchView(TAB_ORDER[nextIndex]);
+    });
+  });
+
+  copyBtn.addEventListener("click", copyData);
 
   // ---------- Init ----------
   renderPopular();
