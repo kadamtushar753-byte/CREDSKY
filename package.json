@@ -1,0 +1,13 @@
+{
+  "name": "skycred-weather-dashboard",
+  "version": "1.0.0",
+  "private": true,
+  "description": "SkyCred — a weather dashboard with a credit-score-inspired experience",
+  "scripts": {
+    "dev": "vercel dev",
+    "start": "vercel dev"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
