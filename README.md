@@ -13,6 +13,7 @@ SkyCred lets you search any city to retrieve its current weather conditions, exp
 | City search with loading / empty / error states | P0 | ✅ |
 | Current weather dashboard (temp, feels-like, condition, humidity, wind, UV) | P0 | ✅ |
 | Popular city quick-select chips | P1 | ✅ |
+| Human-readable Details view (labelled values, no code) | P1 | ✅ |
 | Formatted JSON view (syntax highlighted) | P1 | ✅ |
 | Raw JSON view | P1 | ✅ |
 | Copy-to-clipboard with confirmation toast | P1 | ✅ |
@@ -59,8 +60,8 @@ Push to `main` — Vercel deploys automatically via the GitHub integration, or d
 * **FR1** – empty input never triggers a request; failures keep previous successful data on screen; loading state shown while fetching.
 * **FR2** – every metric has a label and unit; missing values render as `—`; each new search re-renders the dashboard.
 * **FR3** – popular chips are keyboard-focusable buttons that trigger the same search flow and visually mark the active city.
-* **FR4** – switching Formatted ↔ Raw only re-renders local state (no network request); both views come from the same stored response.
-* **FR5** – copy copies the currently displayed representation, confirms with a toast, and degrades gracefully if the clipboard is blocked.
+* **FR4** – the data card opens on a readable **Details** view (Location / Conditions / Data groups with labelled values); Formatted JSON and Raw JSON remain available as tabs. Switching tabs only re-renders local state (no network request) and all views share the same stored response.
+* **FR5** – copy copies the currently displayed representation (the readable summary or the selected JSON view), confirms with a toast, and degrades gracefully if the clipboard is blocked.
 * **FR6** – key lives only in the serverless function; upstream failures/timeouts/rate-limits map to clear messages.
 
 ## Data source
