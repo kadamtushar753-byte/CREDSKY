@@ -67,7 +67,7 @@ async function openMeteoSearch(q) {
     }));
 }
 
-async function resolvePlaces(q) {
+async function resolvePlaces(q, mergeFallback) {
   const search = await fetchJson(
     `${BASE}/search.json?key=${encodeURIComponent(API_KEY)}&q=${encodeURIComponent(q)}`
   );
@@ -89,12 +89,44 @@ async function resolvePlaces(q) {
     }
   }
 
+  // Fallback geocoder: always when WeatherAPI knows nothing, and for
+  // autocomplete also merged in so spelling variants ("Nashik") surface.
   if (matches.length === 0) {
     try {
       matches = await openMeteoSearch(q);
     } catch (_) {
       matches = [];
     }
+  } else if (mergeFallback) {
+    try {
+      matches = matches.concat(await openMeteoSearch(q));
+    } catch (_) {
+      /* keep WeatherAPI results only */
+    }
+  }
+
+  // Deduplicate near-identical entries.
+  const seen = new Set();
+  matches = matches.filter((p) => {
+    const key = String(p.name).toLowerCase() + "|" + Math.round(p.lat * 50) + "," + Math.round(p.lon * 50);
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+
+  // Prefer exact then prefix name matches (stable within groups).
+  if (mergeFallback) {
+    const ql = q.toLowerCase();
+    const score = (p) => {
+      const name = String(p.name || "").toLowerCase();
+      if (name === ql) return 0;
+      if (name.startsWith(ql)) return 1;
+      return 2;
+    };
+    matches = matches
+      .map((p, i) => ({ p, i, s: score(p) }))
+      .sort((a, b) => a.s - b.s || a.i - b.i)
+      .map((x) => x.p);
   }
 
   return { rateLimited: false, matches };
@@ -122,7 +154,7 @@ module.exports = async (req, res) => {
       if (q.length < 2) {
         return json(res, 200, { ok: true, results: [] });
       }
-      const { rateLimited, matches } = await resolvePlaces(q);
+      const { rateLimited, matches } = await resolvePlaces(q, true);
       if (rateLimited) {
         return fail(res, 429, "rate_limited", "The weather service is busy. Please try again in a moment.");
       }
