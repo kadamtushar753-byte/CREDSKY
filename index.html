@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="SkyCred — check current weather for any city with a credit-score-inspired dashboard. Search cities, view key indicators and inspect the raw data." />
+  <meta name="theme-color" content="#0f172a" />
+  <title>SkyCred — Weather Dashboard</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌤️</text></svg>" />
+  <link rel="preconnect" href="https://api.weatherapi.com" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <header class="topbar">
+    <div class="brand" aria-label="SkyCred home">
+      <span class="brand__mark" aria-hidden="true">◆</span>
+      <span class="brand__name">SkyCred</span>
+      <span class="brand__tag">Weather, scored by clarity</span>
+    </div>
+  </header>
+
+  <main id="main" class="shell">
+    <!-- ============ SEARCH ============ -->
+    <section class="search" aria-labelledby="search-title">
+      <h1 id="search-title" class="search__title">Check the weather anywhere</h1>
+      <p class="search__subtitle">Enter a city to see current conditions at a glance.</p>
+
+      <form id="search-form" class="search__form" role="search" novalidate>
+        <label class="visually-hidden" for="city-input">City name</label>
+        <input
+          id="city-input"
+          name="city"
+          type="text"
+          class="search__input"
+          placeholder="e.g. London, Tokyo, Mumbai…"
+          autocomplete="off"
+          spellcheck="false"
+          maxlength="100"
+          aria-describedby="search-hint"
+        />
+        <button id="search-btn" class="search__btn" type="submit">
+          <span class="search__btn-label">Search</span>
+        </button>
+      </form>
+      <p id="search-hint" class="search__hint" role="status" aria-live="polite"></p>
+
+      <div class="popular" aria-labelledby="popular-label">
+        <span id="popular-label" class="popular__label">Popular cities</span>
+        <ul id="popular-list" class="popular__list"></ul>
+      </div>
+    </section>
+
+    <!-- ============ STATUS (loading / error) ============ -->
+    <div id="status" class="status" role="status" aria-live="polite" hidden></div>
+
+    <!-- ============ DASHBOARD ============ -->
+    <section id="dashboard" class="dashboard" aria-labelledby="dash-city" hidden>
+      <article class="scorecard">
+        <div class="scorecard__head">
+          <div>
+            <p class="scorecard__eyebrow">Current conditions</p>
+            <h2 id="dash-city" class="scorecard__city">—</h2>
+            <p id="dash-region" class="scorecard__region">—</p>
+          </div>
+          <div class="scorecard__stamp">
+            <span id="dash-time" class="scorecard__time">—</span>
+            <span id="dash-updated" class="scorecard__updated">—</span>
+          </div>
+        </div>
+
+        <div class="scorecard__body">
+          <div class="scorecard__hero">
+            <div class="gauge" role="img" aria-labelledby="gauge-desc">
+              <svg class="gauge__svg" viewBox="0 0 200 120" aria-hidden="true">
+                <path class="gauge__track" d="M 20 105 A 80 80 0 0 1 180 105" />
+                <path id="gauge-fill" class="gauge__fill" d="M 20 105 A 80 80 0 0 1 180 105" />
+                <circle id="gauge-knob" class="gauge__knob" cx="20" cy="105" r="7" />
+              </svg>
+              <div class="gauge__readout">
+                <span id="dash-temp" class="gauge__temp">—</span>
+                <span class="gauge__unit">°C</span>
+              </div>
+              <p id="gauge-desc" class="visually-hidden">Temperature gauge</p>
+            </div>
+
+            <div class="scorecard__condition">
+              <img id="dash-icon" class="scorecard__icon" src="" alt="" width="64" height="64" />
+              <p id="dash-condition" class="scorecard__condition-text">—</p>
+              <p class="scorecard__feels">Feels like <strong id="dash-feels">—</strong></p>
+            </div>
+          </div>
+
+          <ul class="metrics" aria-label="Key weather indicators">
+            <li class="metric metric--humidity">
+              <span class="metric__label">Humidity</span>
+              <span class="metric__value"><span id="dash-humidity">—</span><span class="metric__unit">%</span></span>
+              <span class="metric__bar" aria-hidden="true"><span id="bar-humidity" class="metric__fill"></span></span>
+            </li>
+            <li class="metric metric--wind">
+              <span class="metric__label">Wind speed</span>
+              <span class="metric__value"><span id="dash-wind">—</span><span class="metric__unit">kph</span></span>
+              <span class="metric__bar" aria-hidden="true"><span id="bar-wind" class="metric__fill"></span></span>
+            </li>
+            <li class="metric metric--uv">
+              <span class="metric__label">UV index</span>
+              <span class="metric__value"><span id="dash-uv">—</span><span class="metric__unit" id="uv-band">/ 11</span></span>
+              <span class="metric__bar" aria-hidden="true"><span id="bar-uv" class="metric__fill"></span></span>
+            </li>
+          </ul>
+        </div>
+      </article>
+
+      <!-- ============ JSON VIEWS ============ -->
+      <section class="dataview" aria-labelledby="dataview-title">
+        <div class="dataview__head">
+          <h3 id="dataview-title" class="dataview__title">Weather data</h3>
+          <div class="dataview__controls">
+            <div class="tabs" role="tablist" aria-label="Data representation">
+              <button
+                id="tab-formatted"
+                class="tabs__btn is-active"
+                role="tab"
+                aria-selected="true"
+                aria-controls="panel-json"
+                type="button"
+              >Formatted</button>
+              <button
+                id="tab-raw"
+                class="tabs__btn"
+                role="tab"
+                aria-selected="false"
+                aria-controls="panel-json"
+                type="button"
+              >Raw JSON</button>
+            </div>
+            <button id="copy-btn" class="copy-btn" type="button">Copy</button>
+          </div>
+        </div>
+        <p class="dataview__caption" id="dataview-caption">Pretty-printed view of the latest successful response.</p>
+        <div id="panel-json" class="dataview__panel" role="tabpanel" tabindex="0" aria-labelledby="tab-formatted">
+          <pre id="json-pre" class="dataview__pre"><code id="json-code"></code></pre>
+        </div>
+      </section>
+    </section>
+
+    <!-- ============ EMPTY STATE ============ -->
+    <section id="empty" class="empty" aria-label="No results yet">
+      <div class="empty__card">
+        <span class="empty__icon" aria-hidden="true">⛅</span>
+        <h2 class="empty__title">Your weather report card awaits</h2>
+        <p class="empty__text">Search for a city or pick a popular one above to see temperature, humidity, wind and UV — plus the raw data behind it.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p>SkyCred · Data by <a href="https://www.weatherapi.com/" rel="noopener noreferrer" target="_blank">WeatherAPI.com</a></p>
+    <p class="footer__note">Credit-score styling is a visual metaphor — no actual weather score is calculated.</p>
+  </footer>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="/app.js" defer></script>
+</body>
+</html>
